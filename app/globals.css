@@ -1,0 +1,25 @@
+:root { --tinta: #3a2414; --sangue: #7a1f16; --papel: #ecdcb4; --borda: #8a6a3a; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; background: #2a1c12; color: var(--tinta);
+  font: 19px/1.6 "EB Garamond", Georgia, serif; }
+.pergaminho { max-width: 760px; margin: 0 auto; padding: clamp(24px, 6vw, 56px);
+  background: radial-gradient(ellipse at center, #f4e8c8 0%, var(--papel) 65%, #cfb47c 100%);
+  border: 3px double var(--borda); outline: 6px solid var(--papel); box-shadow: 0 12px 40px #000a; }
+h1, h2, h3 { font-family: Cinzel, Georgia, serif; color: var(--sangue); line-height: 1.25; }
+h1 { text-align: center; margin: 0; font-size: clamp(28px, 7vw, 44px); }
+h2 { border-bottom: 1px solid var(--borda); padding-bottom: 4px; margin-top: 36px; font-size: 24px; }
+h3 { font-size: 18px; margin: 22px 0 2px; }
+a { color: var(--sangue); }
+.sub { text-align: center; font-style: italic; margin: 6px 0; }
+.sub::after { content: "❦"; display: block; font-style: normal; font-size: 26px; color: var(--borda); }
+.capitular::first-letter { float: left; font: 700 3.4em/0.85 Cinzel, Georgia, serif; color: var(--sangue); padding: 4px 8px 0 0; }
+.gravura { margin: 24px 0; padding: 10px; border: 2px solid var(--borda); outline: 1px solid var(--borda); outline-offset: 4px; text-align: center; }
+.gravura img { max-width: 100%; display: block; margin: 0 auto; filter: sepia(.35); }
+.gravura .vazia { padding: 56px 12px; font-style: italic; opacity: .65; }
+figcaption { font-style: italic; font-size: 16px; margin-top: 6px; }
+ul { list-style: "✦  "; padding-left: 20px; }
+p { white-space: pre-line; }
+.selo { display: flex; flex-direction: column; gap: 12px; max-width: 320px; margin: 28px auto 0; text-align: center; }
+.selo input, .selo button { font: inherit; padding: 10px; border: 2px solid var(--borda); }
+.selo input { background: #fff8e4; color: var(--tinta); text-align: center; }
+.selo button { background: var(--sangue); color: #f4e8c8; font-family: Cinzel, Georgia, serif; cursor: pointer; }
