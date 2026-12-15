@@ -16,3 +16,8 @@ alter table estado enable row level security;
 alter table pessoas enable row level security;
 alter table imagens enable row level security;
 alter table updates enable row level security;
+
+-- Projetos novos da Supabase não dão permissão automática nas tabelas novas
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
