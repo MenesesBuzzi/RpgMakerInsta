@@ -3,7 +3,7 @@ import { porteiro } from "../../../lib/acesso.ts";
 import * as db from "../../../lib/db.ts";
 import { enviar, apagar, baixar, ia } from "../../../lib/servicos.ts";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const segredo = process.env.WEBHOOK_SECRET;

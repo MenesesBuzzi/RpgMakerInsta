@@ -28,17 +28,34 @@ export async function baixar(fileId: string) {
 export async function ia(sistema: string, texto: string, audio?: Uint8Array, json?: boolean) {
   const partes: object[] = [{ text: texto }];
   if (audio) partes.push({ inlineData: { mimeType: "audio/ogg", data: Buffer.from(audio).toString("base64") } });
-  const modelo = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: sistema }] },
-      contents: [{ role: "user", parts: partes }],
-      generationConfig: json ? { responseMimeType: "application/json" } : {},
-    }),
+  // se o modelo principal estiver sobrecarregado (503/429) ou lento, tenta os reservas
+  const modelos = [...new Set([process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"])];
+  const corpo = JSON.stringify({
+    systemInstruction: { parts: [{ text: sistema }] },
+    contents: [{ role: "user", parts: partes }],
+    generationConfig: json ? { responseMimeType: "application/json" } : {},
   });
-  if (!r.ok) throw new Error(`Gemini ${r.status}`);
+  let r: Response | undefined;
+  let ultimoErro = "Gemini sem modelo";
+  for (const [i, modelo] of modelos.entries()) {
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+        body: corpo,
+        signal: AbortSignal.timeout(i === modelos.length - 1 ? 22000 : 16000),
+      });
+    } catch {
+      ultimoErro = `Gemini ${modelo} demorou demais`;
+      r = undefined;
+      continue;
+    }
+    if (r.ok) break;
+    ultimoErro = `Gemini ${modelo} ${r.status}`;
+    if (![429, 500, 503, 504, 404].includes(r.status)) break;
+    r = undefined;
+  }
+  if (!r || !r.ok) throw new Error(ultimoErro);
   const d = await r.json();
   const saida = (d.candidates?.[0]?.content?.parts ?? [])
     .filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? "").join("");
