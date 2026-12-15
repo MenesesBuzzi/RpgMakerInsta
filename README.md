@@ -2,13 +2,13 @@
 
 Bot no Telegram para escrever a lore + site em estilo de RPG antigo.
 
-Telegram → `/api/telegram` → Gemini → MongoDB → site
+Telegram → `/api/telegram` → Gemini → Supabase → site
 
 ## Instalar
 
 1. No Telegram, fale com **@BotFather**, use `/newbot` e copie o token.
 2. Crie a chave em **aistudio.google.com**.
-3. Crie um banco gratuito no **MongoDB Atlas** e copie a URI. Em *Network Access*, a Vercel precisa de acesso (`0.0.0.0/0`), então use uma senha forte.
+3. Crie um projeto gratuito na **Supabase**, rode `supabase.sql` no SQL Editor e copie a Project URL e a chave secreta (service_role) em Project Settings > API.
 4. Copie `.env.example` para `.env.local` e preencha (deixe `OWNER_ID` vazio).
 5. `npm install` e `npm test`.
 6. Suba para o GitHub, importe na Vercel e cadastre as mesmas variáveis.

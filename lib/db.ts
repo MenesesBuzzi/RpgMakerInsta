@@ -1,53 +1,89 @@
-import { MongoClient, Binary } from "mongodb";
+// Banco: Supabase (Postgres) pela API REST, só no servidor, com a chave secreta.
+// Tabelas: veja supabase.sql
 import type { Ficha, Estado } from "./bot.ts";
 import type { Pessoa } from "./acesso.ts";
 
-const g = globalThis as unknown as { mongo?: Promise<MongoClient> };
-
-async function db() {
-  g.mongo ??= new MongoClient(process.env.MONGODB_URI!).connect().catch((e) => { g.mongo = undefined; throw e; });
-  return (await g.mongo).db("grimorio");
+function config() {
+  const url = process.env.SUPABASE_URL;
+  const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !chave) throw new Error("Faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY nas variáveis de ambiente");
+  return { url: url.replace(/\/$/, ""), chave };
 }
 
-export async function listar(filtro: Partial<Ficha> = {}) {
-  return (await db()).collection<Ficha>("fichas").find(filtro, { projection: { _id: 0 } }).sort({ titulo: 1 }).toArray();
+async function rest(caminho: string, init: RequestInit & { prefer?: string } = {}) {
+  const { url, chave } = config();
+  const headers: Record<string, string> = {
+    apikey: chave,
+    "content-type": "application/json",
+  };
+  // chaves antigas (JWT) também vão no Authorization; as novas sb_secret_ só no apikey
+  if (chave.startsWith("ey")) headers.authorization = `Bearer ${chave}`;
+  if (init.prefer) headers.prefer = init.prefer;
+  const r = await fetch(`${url}/rest/v1/${caminho}`, { ...init, headers, cache: "no-store" });
+  if (!r.ok) {
+    const erro = new Error(`Supabase ${r.status}: ${await r.text()}`) as Error & { status: number; code?: string };
+    erro.status = r.status;
+    throw erro;
+  }
+  const texto = await r.text();
+  return texto ? JSON.parse(texto) : null;
+}
+
+const upsert = (tabela: string, linha: unknown) =>
+  rest(tabela, { method: "POST", body: JSON.stringify(linha), prefer: "resolution=merge-duplicates,return=minimal" });
+const q = encodeURIComponent;
+
+export async function listar(filtro: Partial<Ficha> = {}): Promise<Ficha[]> {
+  const partes = ["select=dados", "order=titulo.asc"];
+  for (const [k, v] of Object.entries(filtro)) {
+    if (v === undefined) continue;
+    if (k === "slug" || k === "titulo") partes.push(`${k}=eq.${q(String(v))}`);
+    else if (k === "publicado") partes.push(`publicado=is.${v ? "true" : "false"}`);
+    else partes.push(`dados=cs.${q(JSON.stringify({ [k]: v }))}`);
+  }
+  const linhas: { dados: Ficha }[] = await rest(`fichas?${partes.join("&")}`);
+  return linhas.map((l) => l.dados);
 }
 export async function gravar(f: Ficha) {
-  await (await db()).collection<Ficha>("fichas").replaceOne({ slug: f.slug }, f, { upsert: true });
+  await upsert("fichas", { slug: f.slug, titulo: f.titulo, publicado: !!f.publicado, dados: f });
 }
+
 // cada pessoa tem a sua ficha aberta
-const estados = async () => (await db()).collection<{ _id: number; e: Estado }>("estado");
 export async function estado(id: number): Promise<Estado> {
-  return (await (await estados()).findOne({ _id: id }))?.e ?? {};
+  const [l]: { e: Estado }[] = await rest(`estado?select=e&id=eq.${id}`);
+  return l?.e ?? {};
 }
 export async function gravarEstado(id: number, e: Estado) {
-  await (await estados()).replaceOne({ _id: id }, { e }, { upsert: true });
+  await upsert("estado", { id, e });
 }
-const acessos = async () => (await db()).collection<Pessoa>("pessoas");
-export async function pessoa(id: number) {
-  return (await acessos()).findOne({ id }, { projection: { _id: 0 } });
+
+export async function pessoa(id: number): Promise<Pessoa | null> {
+  const [l]: { dados: Pessoa }[] = await rest(`pessoas?select=dados&id=eq.${id}`);
+  return l?.dados ?? null;
 }
-export async function pessoas() {
-  return (await acessos()).find({}, { projection: { _id: 0 } }).toArray();
+export async function pessoas(): Promise<Pessoa[]> {
+  const linhas: { dados: Pessoa }[] = await rest("pessoas?select=dados");
+  return linhas.map((l) => l.dados);
 }
 export async function gravarPessoa(p: Pessoa) {
-  await (await acessos()).replaceOne({ id: p.id }, p, { upsert: true });
+  await upsert("pessoas", { id: p.id, dados: p });
 }
+
 export async function gravarImagem(slug: string, bytes: Uint8Array) {
-  await (await db()).collection<{ _id: string; dados: Binary }>("imagens")
-    .replaceOne({ _id: slug }, { dados: new Binary(bytes) }, { upsert: true });
+  await upsert("imagens", { slug, dados: Buffer.from(bytes).toString("base64") });
 }
 export async function lerImagem(slug: string) {
-  const doc = await (await db()).collection<{ _id: string; dados: Binary }>("imagens").findOne({ _id: slug });
-  return doc ? new Uint8Array(doc.dados.buffer) : null;
+  const [l]: { dados: string }[] = await rest(`imagens?select=dados&slug=eq.${q(slug)}`);
+  return l ? new Uint8Array(Buffer.from(l.dados, "base64")) : null;
 }
+
 /** true se o Telegram já tinha entregado esta atualização */
 export async function repetida(id: number) {
   try {
-    await (await db()).collection<{ _id: number }>("updates").insertOne({ _id: id });
+    await rest("updates", { method: "POST", body: JSON.stringify({ id }), prefer: "return=minimal" });
     return false;
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return true;
+    if ((e as { status?: number }).status === 409) return true;
     throw e;
   }
 }
