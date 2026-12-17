@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types test/bot.test.ts && node --experimental-strip-types test/senha.test.ts && node --experimental-strip-types test/acesso.test.ts",
+    "test": "node --experimental-strip-types test/bot.test.ts && node --experimental-strip-types test/senha.test.ts && node --experimental-strip-types test/acesso.test.ts && node --experimental-strip-types test/jogo.test.ts",
     "webhook": "node --env-file=.env.local scripts/webhook.mjs"
   },
   "dependencies": {

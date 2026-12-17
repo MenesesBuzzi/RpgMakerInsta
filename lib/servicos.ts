@@ -1,11 +1,16 @@
 const tg = () => `https://api.telegram.org/bot${process.env.TELEGRAM_TOKEN}`;
 
-export async function enviar(chat: number, texto: string) {
+export async function enviar(chat: number, texto: string, opcoes?: string[]) {
   // o Telegram aceita até 4096 caracteres por mensagem
   for (let i = 0; i < texto.length; i += 4000) {
+    const ultima = i + 4000 >= texto.length;
+    // opções viram botões do teclado (mandam o próprio texto); [] tira o teclado
+    const teclado = !ultima || opcoes === undefined ? undefined
+      : opcoes.length ? { keyboard: opcoes.map((o) => [{ text: o }]), resize_keyboard: true, is_persistent: true }
+      : { remove_keyboard: true };
     const r = await fetch(`${tg()}/sendMessage`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text: texto.slice(i, i + 4000) }),
+      body: JSON.stringify({ chat_id: chat, text: texto.slice(i, i + 4000), ...(teclado && { reply_markup: teclado }) }),
     });
     if (!r.ok) throw new Error(`Telegram ${r.status}`);
   }

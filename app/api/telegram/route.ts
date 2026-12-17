@@ -2,6 +2,7 @@ import { tratar } from "../../../lib/bot.ts";
 import { porteiro } from "../../../lib/acesso.ts";
 import * as db from "../../../lib/db.ts";
 import { enviar, apagar, baixar, ia } from "../../../lib/servicos.ts";
+import { jogar } from "../../../lib/jogo.ts";
 
 export const maxDuration = 120;
 
@@ -25,6 +26,12 @@ export async function POST(req: Request) {
   try {
     if (await db.repetida(u.update_id)) return new Response("ok");
     const id: number = m.from.id;
+    // modo de jogo: aberto a qualquer pessoa
+    const jogou = await jogar({
+      jogo: () => db.jogo(id), gravarJogo: (j) => db.gravarJogo(id, j), listar: () => db.listar(), ia,
+      responder: (t, opcoes) => enviar(chat, t, opcoes),
+    }, m.text ?? "");
+    if (jogou) return new Response("ok");
     const responder = (t: string) => enviar(chat, t);
     const passa = await porteiro(db, {
       id, nome: [m.from.first_name, m.from.username && `@${m.from.username}`].filter(Boolean).join(" "),

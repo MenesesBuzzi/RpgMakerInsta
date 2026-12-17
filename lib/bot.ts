@@ -40,6 +40,7 @@ Na ficha aberta:
 Livros (cada /mundo é um livro na estante do site):
 /livros — ver os livros e qual está aberto
 /livro nome — escrever dentro desse livro
+/jogar nome — jogar o livro (o mestre é a IA); /sair para voltar
 
 Outros:
 /ideias tema — três caminhos para escolher

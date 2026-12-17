@@ -2,6 +2,7 @@
 // Tabelas: veja supabase.sql
 import type { Ficha, Estado } from "./bot.ts";
 import type { Pessoa } from "./acesso.ts";
+import type { Jogo } from "./jogo.ts";
 
 function config() {
   const url = process.env.SUPABASE_URL;
@@ -55,6 +56,15 @@ export async function estado(id: number): Promise<Estado> {
 }
 export async function gravarEstado(id: number, e: Estado) {
   await upsert("estado", { id, e });
+}
+
+// o jogo de cada pessoa fica na tabela estado, na linha de id negativo (-id do Telegram)
+export async function jogo(id: number): Promise<Jogo | null> {
+  const [l]: { e: { jogo?: Jogo } }[] = await rest(`estado?select=e&id=eq.${-id}`);
+  return l?.e?.jogo ?? null;
+}
+export async function gravarJogo(id: number, j: Jogo | null) {
+  await upsert("estado", { id: -id, e: j ? { jogo: j } : {} });
 }
 
 export async function pessoa(id: number): Promise<Pessoa | null> {
