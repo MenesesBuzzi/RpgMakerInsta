@@ -23,3 +23,22 @@ p { white-space: pre-line; }
 .selo input, .selo button { font: inherit; padding: 10px; border: 2px solid var(--borda); }
 .selo input { background: #fff8e4; color: var(--tinta); text-align: center; }
 .selo button { background: var(--sangue); color: #f4e8c8; font-family: Cinzel, Georgia, serif; cursor: pointer; }
+.estante { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; margin-top: 28px;
+  padding-bottom: 18px; border-bottom: 14px solid #5a3a20; box-shadow: 0 10px 0 -4px #3a2414; }
+.livro { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 230px; padding: 16px 12px;
+  text-decoration: none; text-align: center; color: #f4e8c8; border-radius: 3px 8px 8px 3px;
+  border-left: 10px solid #0004; box-shadow: 4px 6px 12px #0007, inset 0 0 0 2px #d8b46a66; transition: transform .2s; }
+.livro:hover { transform: translateY(-6px) rotate(-1deg); }
+.livro.cor0 { background: linear-gradient(135deg, #6b1f17, #3f120d); }
+.livro.cor1 { background: linear-gradient(135deg, #1f3d2b, #0f2418); }
+.livro.cor2 { background: linear-gradient(135deg, #1e2c4f, #10182e); }
+.livro.cor3 { background: linear-gradient(135deg, #4a3415, #2a1c0a); }
+.livro img { width: 100%; height: 110px; object-fit: cover; filter: sepia(.4); border: 1px solid #d8b46a; }
+.livro .ornamento { font-size: 40px; color: #d8b46a; }
+.livro strong { font-family: Cinzel, Georgia, serif; font-size: 17px; line-height: 1.2; color: #f0d48a; }
+.livro .sinopse { font-size: 14px; line-height: 1.35; opacity: .9; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.livro .paginas { margin-top: auto; font-size: 13px; font-style: italic; opacity: .75; }
+.convite { margin-top: 40px; padding: 20px; text-align: center; border: 2px solid var(--borda); outline: 1px solid var(--borda); outline-offset: 4px; }
+.convite p { margin: 0 0 12px; font-style: italic; }
+.botao { display: inline-block; padding: 12px 22px; background: var(--sangue); color: #f4e8c8; text-decoration: none;
+  font-family: Cinzel, Georgia, serif; border: 2px solid var(--borda); }

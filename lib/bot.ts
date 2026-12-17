@@ -4,8 +4,9 @@ export type Ficha = {
   slug: string; tipo: string; titulo: string; resumo: string;
   campos: Record<string, string>; segredos: string; ligacoes: string[];
   sugestoes: string[]; publicado: boolean; imagem?: boolean; legenda?: string; nova?: boolean;
+  livro?: string; // slug da ficha "mundo" (o livro) a que pertence
 };
-export type Estado = { tipo?: string; ficha?: Ficha };
+export type Estado = { tipo?: string; ficha?: Ficha; livro?: string };
 
 export type Deps = {
   estado(): Promise<Estado>;
@@ -36,6 +37,10 @@ Na ficha aberta:
 /publicar — guardar e mostrar no site
 /cancelar — descartar
 
+Livros (cada /mundo é um livro na estante do site):
+/livros — ver os livros e qual está aberto
+/livro nome — escrever dentro desse livro
+
 Outros:
 /ideias tema — três caminhos para escolher
 /lista — tudo que já foi guardado
@@ -64,7 +69,7 @@ export function mostrar(f: Ficha) {
     f.ligacoes.length ? `\nLigações: ${f.ligacoes.join(", ")}` : ""].filter(Boolean).join("\n");
 }
 
-async function montar(d: Deps, tipo: string, atual: Ficha | undefined, texto: string, audio?: Uint8Array) {
+async function montar(d: Deps, tipo: string, atual: Ficha | undefined, texto: string, audio?: Uint8Array, livroAtual?: string) {
   const fichas = await d.listar();
   const t = TIPOS[tipo];
   const sistema = `${BASE}
@@ -89,13 +94,16 @@ ${resumoDoMundo(fichas)}`;
     segredos: String(r.segredos ?? ""), ligacoes: (r.ligacoes ?? []).map(String),
     sugestoes: (r.sugestoes ?? []).map(String), publicado: atual?.publicado ?? false,
     imagem: atual?.imagem, legenda: atual?.legenda, nova: atual ? atual.nova : true,
+    livro: tipo === "mundo" ? undefined : (atual?.livro ?? livroAtual),
   };
   await d.gravarEstado({ tipo, ficha });
   await d.responder(mostrar(ficha) + (r.pergunta ? `\n\n❓ ${r.pergunta}` : "") + "\n\n/salvar ou /publicar quando aprovar.");
 }
 
-export async function tratar(m: Mensagem, d: Deps) {
-  const e = await d.estado();
+export async function tratar(m: Mensagem, dep: Deps) {
+  const e = await dep.estado();
+  // o livro aberto continua aberto entre uma ficha e outra
+  const d: Deps = { ...dep, gravarEstado: (n) => dep.gravarEstado({ livro: e.livro, ...n }) };
 
   if (m.photo?.length) {
     const nome = slugify(m.caption ?? "");
@@ -121,9 +129,23 @@ export async function tratar(m: Mensagem, d: Deps) {
     const resto = comando[2].trim();
 
     if (Object.hasOwn(TIPOS, c)) {
-      if (resto) return montar(d, c, undefined, resto);
+      if (resto) return montar(d, c, undefined, resto, undefined, e.livro);
       await d.gravarEstado({ tipo: c });
       return d.responder(`Nova ficha: ${TIPOS[c].nome}. Conte a ideia, por texto ou áudio.`);
+    }
+    if (c === "livros" || c === "livro" || (c === "start" && resto)) {
+      const fichas = await d.listar();
+      const livros = fichas.filter((f) => f.tipo === "mundo");
+      if (c !== "livros") {
+        const alvo = livros.find((f) => f.slug === slugify(resto));
+        if (!alvo) return d.responder("Não achei esse livro. Veja em /livros, ou crie um com /mundo.");
+        await dep.gravarEstado({ ...e, livro: alvo.slug });
+        return d.responder(`📕 Livro aberto: "${alvo.titulo}". As próximas fichas entram nele.`);
+      }
+      if (!livros.length) return d.responder("Nenhum livro ainda. Crie com /mundo ideia.");
+      const aberto = e.livro ?? livros[0]?.slug;
+      return d.responder(livros.map((f) => `${f.slug === aberto ? "📖" : "📕"} ${f.titulo}${f.publicado ? "" : " (rascunho)"} — ${fichas.filter((x) => (x.livro ?? livros[0]?.slug) === f.slug && x.tipo !== "mundo").length} fichas`).join("\n")
+        + "\n\n/livro nome — abrir outro");
     }
     if (c === "start" || c === "ajuda") return d.responder(AJUDA);
     if (c === "cancelar") { await d.gravarEstado({}); return d.responder("Descartado."); }
@@ -160,13 +182,13 @@ export async function tratar(m: Mensagem, d: Deps) {
       for (let n = 2; usados.has(ficha.slug); n++) ficha.slug = `${base}-${n}`;
     }
     await d.gravar({ ...ficha, publicado });
-    await d.gravarEstado({});
+    await dep.gravarEstado(ficha.tipo === "mundo" ? { livro: ficha.slug } : { livro: e.livro });
     return d.responder(c === "publicar" ? `🌐 "${e.ficha.titulo}" está no site.`
       : `✏️ "${e.ficha.titulo}" guardada${publicado ? " (continua no site, já atualizada)" : " como rascunho"}.`);
   }
 
   const audio = voz ? await d.baixar(voz.file_id) : undefined;
-  if (e.tipo) return montar(d, e.tipo, e.ficha, texto, audio);
+  if (e.tipo) return montar(d, e.tipo, e.ficha, texto, audio, e.livro);
   // conversa solta: não grava nada
   return d.responder(await d.ia(`${BASE}\nCorrija, comente e sugira, em poucas linhas. Se virar ficha, indique o comando (/npc, /monstro, /regiao...).\nMundo:\n${resumoDoMundo(await d.listar())}`, texto || "(veja o áudio)", audio));
 }

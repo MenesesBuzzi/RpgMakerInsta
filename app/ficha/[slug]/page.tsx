@@ -14,7 +14,7 @@ export default async function Pagina({ params }: { params: Promise<{ slug: strin
   // os segredos nunca são renderizados aqui
   return (
     <article>
-      <a href="/">← Índice</a>
+      <a href={f.livro ? `/livro/${f.livro}` : "/"}>← Voltar ao livro</a>
       <h1>{f.titulo}</h1>
       <div className="sub">{t.nome}</div>
       <p className="capitular">{f.resumo}</p>

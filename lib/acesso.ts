@@ -62,6 +62,11 @@ export async function porteiro(a: Acessos, m: Pedido): Promise<boolean> {
   }
   // trocar BOT_SENHA derruba todos os acessos antigos
   if (!p.bloqueado && p.chave && p.chave === chaveAtual()) return true;
+  if (c === "/start" && resto[0]) {
+    const site = process.env.SITE_URL || "https://rpgmakerinsta.vercel.app";
+    await m.responder(`🎲 O modo de jogo deste livro está sendo preparado. Enquanto isso, leia em ${site}/livro/${encodeURIComponent(resto[0])}`);
+    return false;
+  }
   await m.responder("Este grimório é fechado. Se o autor te deu a senha: /entrar senha");
   return false;
 }
